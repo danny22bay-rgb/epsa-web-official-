@@ -123,6 +123,11 @@ export function MemberRegistrationSection({
       return;
     }
 
+    if (!db) {
+      setFormError('Database service is currently unavailable.');
+      return;
+    }
+
     setSaving(true);
     setFormError(null);
     setFormSuccess(null);
@@ -189,6 +194,7 @@ export function MemberRegistrationSection({
     target: MemberRegistrationRecord,
     nextStatus: 'pending' | 'approved'
   ) {
+    if (!db) return;
     setAdminUpdatingUid(target.uid);
     const docRef = doc(db, 'memberRegistrations', target.uid);
     try {

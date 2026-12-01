@@ -39,6 +39,10 @@ function EpsaPortal() {
   );
 
   useEffect(() => {
+    if (!auth) {
+      setAuthReady(true);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -51,7 +55,7 @@ function EpsaPortal() {
   }, []);
 
   useEffect(() => {
-    if (!authReady || !user) return;
+    if (!authReady || !user || !db) return;
 
     const regPath = `memberRegistrations/${user.uid}`;
     const unsubReg = onSnapshot(
