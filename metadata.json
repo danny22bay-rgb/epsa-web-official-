@@ -1,0 +1,6 @@
+{
+  "name": "EPSA — Ethiopian Pharmaceutical Students' Association",
+  "description": "Official portal for the Ethiopian Pharmaceutical Students' Association (EPSA), featuring association aims, flagship programs, event calendar, news dispatches, and chapter member registration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

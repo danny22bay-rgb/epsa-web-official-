@@ -1,0 +1,229 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Phase 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'danny22bayb@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidStudyYear(year) {
+      return year in [
+        '1st Year',
+        '2nd Year',
+        '3rd Year',
+        '4th Year',
+        '5th Year (Internship)',
+        'Graduating Class'
+      ];
+    }
+
+    function isValidSubcommittee(committee) {
+      return committee in [
+        'Media and Publications',
+        'External Affairs',
+        'Internal Affairs',
+        'Documentations',
+        'Fundraising and Finance',
+        'Student Exchange (SEO)',
+        'Directed Studies Organizing',
+        'General Assembly Organizing'
+      ];
+    }
+
+    function isValidMembershipTrack(track) {
+      return track in [
+        'Regular Chapter Member',
+        'Accredited Project Volunteer',
+        'Research & Directed Studies',
+        'IPSF Exchange Candidate'
+      ];
+    }
+
+    function isValidMemberRegistration(data) {
+      let requiredKeys = [
+        'uid',
+        'fullName',
+        'email',
+        'phone',
+        'universityChapter',
+        'studyYear',
+        'studentId',
+        'subcommittee',
+        'membershipTrack',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedKeys = [
+        'uid',
+        'fullName',
+        'email',
+        'phone',
+        'universityChapter',
+        'studyYear',
+        'studentId',
+        'subcommittee',
+        'membershipTrack',
+        'status',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys) &&
+        data.keys().hasOnly(allowedKeys) &&
+        isValidId(data.uid) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 24 && data.phone.matches('^[0-9+\\-\\s()]{7,24}$') &&
+        data.universityChapter is string && data.universityChapter.size() >= 2 && data.universityChapter.size() <= 120 &&
+        data.studyYear is string && isValidStudyYear(data.studyYear) &&
+        data.studentId is string && data.studentId.size() >= 2 && data.studentId.size() <= 40 &&
+        data.subcommittee is string && isValidSubcommittee(data.subcommittee) &&
+        data.membershipTrack is string && isValidMembershipTrack(data.membershipTrack) &&
+        data.status is string && data.status in ['pending', 'approved'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEventRsvp(data) {
+      let requiredKeys = [
+        'rsvpId',
+        'eventId',
+        'eventTitle',
+        'eventDate',
+        'uid',
+        'attendeeName',
+        'attendeeEmail',
+        'chapter',
+        'attendanceMode',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys) &&
+        data.keys().hasOnly(requiredKeys) &&
+        isValidId(data.rsvpId) && data.rsvpId.size() >= 3 &&
+        isValidId(data.eventId) && data.eventId.size() >= 2 && data.eventId.size() <= 80 &&
+        data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 160 &&
+        data.eventDate is string && data.eventDate.size() >= 4 && data.eventDate.size() <= 40 &&
+        isValidId(data.uid) &&
+        data.attendeeName is string && data.attendeeName.size() >= 2 && data.attendeeName.size() <= 120 &&
+        data.attendeeEmail is string && data.attendeeEmail.size() >= 5 && data.attendeeEmail.size() <= 160 &&
+        data.chapter is string && data.chapter.size() >= 2 && data.chapter.size() <= 120 &&
+        data.attendanceMode is string && data.attendanceMode in ['In-Person', 'Virtual'] &&
+        data.status is string && data.status in ['confirmed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /memberRegistrations/{memberId} {
+      allow get: if isSignedIn() && isValidId(memberId) && (memberId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(memberId) &&
+        memberId == request.auth.uid &&
+        isValidMemberRegistration(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(memberId) &&
+        isValidMemberRegistration(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])) ||
+          (
+            memberId == request.auth.uid &&
+            existing().status != 'approved' &&
+            incoming().status == existing().status &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'phone',
+              'universityChapter',
+              'studyYear',
+              'studentId',
+              'subcommittee',
+              'membershipTrack',
+              'notes',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(memberId) && (memberId == request.auth.uid || isAdmin());
+    }
+
+    match /eventRsvps/{rsvpId} {
+      allow get: if isSignedIn() && isValidId(rsvpId) && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(rsvpId) &&
+        isValidEventRsvp(incoming()) &&
+        incoming().rsvpId == rsvpId &&
+        incoming().uid == request.auth.uid &&
+        incoming().attendeeEmail == request.auth.token.email &&
+        incoming().status == 'confirmed' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(rsvpId) &&
+        isValidEventRsvp(incoming()) &&
+        incoming().rsvpId == existing().rsvpId &&
+        incoming().eventId == existing().eventId &&
+        incoming().uid == existing().uid &&
+        incoming().attendeeEmail == existing().attendeeEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            existing().uid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'attendanceMode',
+              'status',
+              'chapter',
+              'attendeeName',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(rsvpId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (adminId == request.auth.uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

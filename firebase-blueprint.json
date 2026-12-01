@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "MemberRegistration": {
+      "title": "MemberRegistration",
+      "description": "Official EPSA chapter student membership registration and verification record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the registering student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full legal name of the pharmacy student.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "description": "Ethiopian mobile contact number.",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]{7,24}$"
+        },
+        "universityChapter": {
+          "type": "string",
+          "description": "Assigned EPSA regional university chapter office.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "studyYear": {
+          "type": "string",
+          "description": "Current academic year in pharmacy studies.",
+          "enum": [
+            "1st Year",
+            "2nd Year",
+            "3rd Year",
+            "4th Year",
+            "5th Year (Internship)",
+            "Graduating Class"
+          ]
+        },
+        "studentId": {
+          "type": "string",
+          "description": "University student identification number.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "subcommittee": {
+          "type": "string",
+          "description": "Preferred EPSA national or chapter subcommittee.",
+          "enum": [
+            "Media and Publications",
+            "External Affairs",
+            "Internal Affairs",
+            "Documentations",
+            "Fundraising and Finance",
+            "Student Exchange (SEO)",
+            "Directed Studies Organizing",
+            "General Assembly Organizing"
+          ]
+        },
+        "membershipTrack": {
+          "type": "string",
+          "description": "Primary participation track within EPSA.",
+          "enum": [
+            "Regular Chapter Member",
+            "Accredited Project Volunteer",
+            "Research & Directed Studies",
+            "IPSF Exchange Candidate"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "description": "Verification status managed by EPSA Executive Committee.",
+          "enum": [
+            "pending",
+            "approved"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional student statement or executive committee verification note.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial registration."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "phone",
+        "universityChapter",
+        "studyYear",
+        "studentId",
+        "subcommittee",
+        "membershipTrack",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EventRsvp": {
+      "title": "EventRsvp",
+      "description": "Student seat reservation for an EPSA calendar event.",
+      "type": "object",
+      "properties": {
+        "rsvpId": {
+          "type": "string",
+          "description": "Deterministic ID formatted as eventId_uid.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "description": "Identifier of the EPSA calendar event.",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventTitle": {
+          "type": "string",
+          "description": "Display title of the event.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "eventDate": {
+          "type": "string",
+          "description": "Scheduled ISO date string for the event.",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the attendee.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attendeeName": {
+          "type": "string",
+          "description": "Full name of the registered attendee.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "attendeeEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "chapter": {
+          "type": "string",
+          "description": "Attendee university chapter or affiliation.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "attendanceMode": {
+          "type": "string",
+          "description": "Selected attendance format.",
+          "enum": [
+            "In-Person",
+            "Virtual"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "description": "RSVP confirmation state.",
+          "enum": [
+            "confirmed",
+            "cancelled"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of RSVP creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of RSVP update."
+        }
+      },
+      "required": [
+        "rsvpId",
+        "eventId",
+        "eventTitle",
+        "eventDate",
+        "uid",
+        "attendeeName",
+        "attendeeEmail",
+        "chapter",
+        "attendanceMode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "National Executive Committee administrator role marker.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "national_executive"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "role",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/memberRegistrations/{memberId}": {
+      "schema": {
+        "$ref": "#/entities/MemberRegistration"
+      },
+      "description": "Stores individual EPSA chapter membership registrations keyed by user UID."
+    },
+    "/eventRsvps/{rsvpId}": {
+      "schema": {
+        "$ref": "#/entities/EventRsvp"
+      },
+      "description": "Stores verified student seat reservations for EPSA calendar events."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Read-only executive committee admin lookup documents."
+    }
+  }
+}
